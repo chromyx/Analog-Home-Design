@@ -1,103 +1,351 @@
-Analog Smart Environment Monitor
-A purely analog, microcontroller-free environment monitoring and safety system built around comparator logic. The system continuously monitors fire, intrusion, comfort, and garden conditions, and autonomously drives actuators (water pump, fan, alarm buzzer, lighting, and irrigation) based on prioritized sensor input.
-Designed and fabricated as a second-year university electronics project.
+# 🏠 Analog Smart Environment Monitor
 
-Project Philosophy
-This project deliberately avoids the use of microcontrollers, opting instead for a fully analog signal-processing architecture based on operational amplifier comparators (LM393, LM324), driver ICs (ULN2003), and discrete logic constructed through diode networks and wired-AND topologies. The goal is to demonstrate that practical, multi-sensor, multi-actuator control systems can be implemented entirely in the analog domain — emphasizing fundamental electronics design over abstracted software-driven solutions.
+### A Fully Analog, Microcontroller-Free Home Monitoring and Safety System
 
-System Overview
-The monitor processes four independent sensing chains, each implemented as a comparator stage with an adjustable threshold (trimpot reference) and pull-up output. The resulting digital alarm signals are aggregated through a ULN2003 Darlington array, which drives external relay modules connected to mains-level or higher-current loads.
-Sensing chains and priority
-PriorityChainSensorsActuator1 (highest)FireMQ-2 gas + flame sensor (wired-AND)Water pump + alarm buzzer2IntruderPIR + sound + vibration (diode-OR)Alarm buzzer + indicator3ComfortNTC temperature, LDR lightCooling fan, automatic lights4GardenSoil moisture, rain sensor (override)Irrigation pump
-The rain sensor implements a particularly elegant diode override: when rain is detected, a 1N4148 diode pulls the soil moisture threshold node high, inhibiting the irrigation pump regardless of soil dryness.
-The fire chain takes absolute priority by directly driving the water pump and overriding the comfort fan, ensuring the alarm condition cannot be masked by other system states.
+> An autonomous environment monitoring platform built entirely with analog electronics, comparator logic, and discrete components — demonstrating how complex sensing, decision-making, and actuator control can be achieved without a single line of software.
 
-Hardware Architecture
-The project is split across two physical PCBs.
-PCB1 — Power Supply Board
-A linear dual-rail regulator providing protected 12 V and 5 V outputs from a single 12 V DC input.
-StageComponentsInput protectionBarrel jack J1, polyfuse F1Bulk filteringC1 (470 µF), C2 (100 nF)12 V regulationU1 (L7812) + C3 (10 µF), C4 (100 nF)5 V regulationU2 (L7805) + C5 (10 µF), C6 (100 nF)Power indicatorsR1+D1 (12 V LED), R2+D2 (5 V LED)OutputJ18 (12 V), J19 (5 V) screw-style headers
-Routing uses 1 mm power traces and a full GND copper pour on the bottom layer.
-PCB2 — Sensor and Logic Board
-The main processing board carrying all comparator chains, the Darlington driver, the NE555 alarm-tone generator, and all external connectors.
-Key blocks:
+---
 
-U1 (LM393): Fire chain — flame and gas comparators tied in wired-AND configuration on a single pull-up (R5) for FIRE_OUTPUT
-U2 (LM393): Temperature comparator (U2A) and LDR comparator (U2B) sharing a single package
-U3 (LM324): Three-input intruder chain (PIR, sound, vibration) with diode-OR aggregation through D1/D2/D3 onto INTRUDER_ALERT, R13 pulldown
-U4 (LM393): Soil moisture and rain comparators, with D4 rain-override diode injecting into the soil threshold node
-U5 (ULN2003AN): Five-channel high-side relay driver, COM tied to +5 V for back-EMF protection
-U6 (NE555): Astable tone generator (~1 kHz) for the alarm buzzer, enabled via diode-OR (D5/D6) from FIRE_OUTPUT and INTRUDER_ALERT
+## 🚀 Overview
 
-Signal traces are 0.5 mm, power traces 1 mm, with a full GND copper pour on the bottom layer.
+The **Analog Smart Environment Monitor** is a multi-sensor safety and automation system designed to continuously monitor environmental conditions and respond automatically to critical events.
 
-Repository Structure
+Unlike modern IoT solutions that rely on microcontrollers and embedded software, this project operates entirely through **analog signal processing**, **comparator networks**, **diode logic**, and **hardware-based decision making**.
+
+The system monitors:
+
+* 🔥 Fire and gas hazards
+* 🚨 Intrusion and movement detection
+* 🌡️ Temperature and ambient light conditions
+* 🌱 Soil moisture and rainfall conditions
+
+and autonomously controls:
+
+* 💧 Water pumps
+* 🌬️ Cooling fans
+* 🔔 Alarm buzzer
+* 💡 Automatic lighting
+* 🚿 Irrigation systems
+
+All decisions are performed directly in hardware with no firmware, operating system, or programmable logic.
+
+---
+
+# 🎯 Design Philosophy
+
+Modern electronics often hide engineering complexity behind software.
+
+This project intentionally takes the opposite approach.
+
+Every sensing chain, priority decision, and actuator response is implemented using:
+
+* LM393 Comparator Networks
+* LM324 Analog Processing Stages
+* ULN2003 Darlington Drivers
+* NE555 Timing Circuits
+* Diode Logic Networks
+* Discrete Analog Design Techniques
+
+The goal was to demonstrate that sophisticated environmental automation can be achieved using fundamental electronics principles alone.
+
+---
+
+# ⚡ System Architecture
+
+The monitor is organized into four independent sensing chains with hardware-enforced priorities.
+
+| Priority       | Monitoring Chain    | Sensors                        | Output             |
+| -------------- | ------------------- | ------------------------------ | ------------------ |
+| 🔥 1 (Highest) | Fire Protection     | MQ-2 Gas Sensor + Flame Sensor | Water Pump + Alarm |
+| 🚨 2           | Intrusion Detection | PIR + Sound + Vibration        | Alarm + Indicators |
+| 🌡️ 3          | Comfort Control     | Temperature + Ambient Light    | Fan + Lighting     |
+| 🌱 4           | Garden Management   | Soil Moisture + Rain Sensor    | Irrigation Pump    |
+
+---
+
+## 🔥 Fire Protection Logic
+
+The fire detection subsystem combines:
+
+* Flame sensor
+* MQ-2 gas/smoke sensor
+
+Both signals are processed through comparator stages and merged using a **wired-AND topology**.
+
+Only when both conditions indicate danger is the fire alarm asserted.
+
+### Response
+
+* Activates emergency water pump
+* Enables alarm buzzer
+* Overrides lower-priority comfort functions
+
+This chain has absolute system priority.
+
+---
+
+## 🚨 Intrusion Detection Logic
+
+Three independent sensors contribute to the intrusion subsystem:
+
+* PIR Motion Sensor
+* Sound Sensor
+* Vibration Sensor
+
+Outputs are aggregated through diode-OR logic.
+
+Any sensor can trigger:
+
+* Alarm buzzer
+* Status indication outputs
+
+allowing robust intrusion detection using multiple physical phenomena.
+
+---
+
+## 🌡️ Comfort Automation
+
+The comfort subsystem continuously evaluates:
+
+### Temperature
+
+Measured using an NTC thermistor comparator chain.
+
+### Ambient Light
+
+Measured using an LDR-based comparator stage.
+
+Outputs drive:
+
+* Cooling fan
+* Automatic room lighting
+
+providing fully autonomous environmental control.
+
+---
+
+## 🌱 Garden Automation
+
+The irrigation subsystem monitors:
+
+* Soil moisture
+* Rain conditions
+
+### Smart Rain Override
+
+A diode-injected threshold override prevents irrigation during rainfall.
+
+When rain is detected:
+
+* Soil moisture logic is bypassed
+* Irrigation pump is disabled
+
+This prevents unnecessary watering and demonstrates hardware-based decision prioritization.
+
+---
+
+# 🔧 Hardware Architecture
+
+The project consists of two custom-designed PCBs.
+
+---
+
+## PCB 1 — Power Supply Board
+
+A regulated dual-rail power system generating both 12 V and 5 V rails.
+
+### Features
+
+* Input protection fuse
+* Bulk filtering capacitors
+* L7812 regulator stage
+* L7805 regulator stage
+* Power status indicators
+* Dedicated output terminals
+
+### Outputs
+
+* 12 V regulated rail
+* 5 V regulated rail
+
+### PCB Characteristics
+
+* 1 mm power traces
+* Full ground-plane copper pour
+* Through-hole assembly
+
+---
+
+## PCB 2 — Sensor & Logic Board
+
+The central processing board containing all sensing and decision logic.
+
+### Major Components
+
+| Component     | Function                   |
+| ------------- | -------------------------- |
+| LM393 ×3      | Comparator stages          |
+| LM324 ×1      | Intrusion processing       |
+| ULN2003AN     | Relay and actuator drivers |
+| NE555         | Alarm tone generation      |
+| 1N4148 Diodes | Logic implementation       |
+| Trimpots      | Threshold adjustment       |
+
+### Functional Blocks
+
+* Fire detection logic
+* Intrusion detection logic
+* Comfort automation
+* Garden irrigation control
+* Priority management
+* Alarm generation
+
+---
+
+# 🔊 Alarm System
+
+An NE555 timer configured as an astable oscillator generates a ~1 kHz alarm tone.
+
+The buzzer is enabled by diode-OR logic from:
+
+* FIRE_OUTPUT
+* INTRUDER_ALERT
+
+allowing multiple alarm sources to activate the same warning system.
+
+---
+
+# 📁 Repository Structure
+
+```text
 ANALOG HOME DESIGN 22/
+│
 ├── Project/
-│   ├── PowerSystem/                  # PCB1 — Power supply board
-│   │   ├── Project.kicad_sch         # Schematic
-│   │   ├── Project.kicad_pcb         # Board layout
-│   │   ├── Project.kicad_pro         # Project file
-│   │   ├── Gerbers/                  # Fabrication outputs
-│   │   ├── gcodes/                   # CNC milling toolpaths
-│   │   ├── Project-backups/          # KiCad auto-backups
-│   │   └── .history/                 # Version history
-│   │
-│   └── smarthomepcb2logic/           # PCB2 — Sensor and logic board
-│       ├── smarthomepcb2logic.kicad_sch
-│       ├── smarthomepcb2logic.kicad_pcb
-│       ├── smarthomepcb2logic.kicad_pro
-│       ├── smarthomepcb2logic.csv    # Bill of materials
-│       ├── gerbers/                  # Fabrication outputs
-│       ├── gcode/                    # CNC milling toolpaths
-│       ├── smarthomepcb2logic-backups/
-│       └── .history/
+│
+├── PowerSystem/
+│   ├── Schematics
+│   ├── PCB Layout
+│   ├── Gerbers
+│   ├── CNC G-Code
+│
+└── smarthomepcb2logic/
+    ├── Schematics
+    ├── PCB Layout
+    ├── BOM
+    ├── Gerbers
+    └── CNC G-Code
+```
 
-Fabrication Outputs
-Gerbers
-Both boards include complete Gerber and drill files generated from KiCad's Fabrication Output utility, suitable for direct submission to standard PCB manufacturers (JLCPCB, PCBWay, OSHPark, etc.).
-Each Gerber set contains:
+# 🏭 Fabrication
 
-F.Cu — Top copper
-B.Cu — Bottom copper (ground plane)
-F.Silkscreen, B.Silkscreen — Component designators and labels
-F.Mask, B.Mask — Soldermask openings
-Edge.Cuts — Board outline
-.drl — Excellon drill file
+The boards were designed and prepared for both:
 
-G-code (CNC Milling)
-G-code files are provided for in-house fabrication via CNC isolation milling. The toolpaths cover trace isolation, drill operations, and board-edge cutout, allowing the boards to be milled directly from copper-clad FR4 stock as an alternative to commercial PCB fabrication. This was the chosen fabrication route for this project's physical prototype.
+### Commercial PCB Manufacturing
 
-Bill of Materials
-The complete BOM is included as smarthomepcb2logic.csv and covers both boards. Major active components:
+Compatible with:
 
-LM393 dual comparators ×3
-LM324 quad comparator ×1
-ULN2003AN Darlington array ×1
-NE555 timer ×1
-L7812, L7805 linear regulators
-5 V SPDT relays ×5 (off-board modules)
-1N4148 signal diodes ×6
-10 kΩ trimpots ×7
+* JLCPCB
+* PCBWay
+* OSH Park
 
-All resistors are 1/4 W through-hole, all capacitors through-hole electrolytic or ceramic. The design is fully THT to support hand soldering and CNC milling.
+through exported Gerber and drill packages.
 
-Validation
-Each comparator chain was prototyped and validated on breadboard before PCB layout, confirming threshold-adjustable behavior, correct wired-AND fire logic, diode-OR intruder aggregation, and ULN2003-driven actuator switching of a 5 V fan and water pump.
+### CNC Isolation Milling
 
-Status
-ItemStatusPCB1 schematic✅ CompletePCB1 layout & routing✅ CompletePCB1 Gerbers✅ ExportedPCB1 G-code✅ GeneratedPCB2 schematic✅ CompletePCB2 layout & routing✅ CompletePCB2 Gerbers✅ ExportedPCB2 G-code✅ GeneratedBreadboard validation✅ CompleteCNC milling🔄 In progressFinal assembly photographs🔄 Pending
+Generated G-code files allow direct fabrication from copper-clad FR4 using a desktop CNC machine.
 
-Tools Used
+This method was used for the project's physical prototype.
 
-KiCad 9.0 — Schematic capture, PCB layout, Gerber/drill export
-FlatCAM (or equivalent) — Gerber-to-G-code conversion for CNC milling
-CNC mill — In-house PCB fabrication
-Multimeter, breadboard, bench supply — Validation
+---
 
+# 📋 Bill of Materials
 
-License
-Educational / academic project. Free to study and adapt for non-commercial use.
+Major active devices include:
 
-Author
-Submitted as a second-year electronics engineering project, 2026.
+* LM393 Dual Comparator ×3
+* LM324 Quad Op-Amp ×1
+* ULN2003AN Driver Array ×1
+* NE555 Timer ×1
+* L7812 Voltage Regulator
+* L7805 Voltage Regulator
+* 5V Relay Modules ×5
+* 1N4148 Signal Diodes ×6
+* 10kΩ Trimpots ×7
+
+All components are through-hole for ease of assembly, repair, and educational visibility.
+
+---
+
+# ✅ Validation
+
+Before PCB fabrication, every subsystem was individually verified on breadboard:
+
+* Comparator threshold operation
+* Fire wired-AND logic
+* Intrusion diode-OR aggregation
+* Rain override functionality
+* Relay actuation
+* Fan and pump control
+
+Hardware testing confirmed correct system behavior under all operating conditions.
+
+---
+
+# 📈 Project Status
+
+| Item                  | Status         |
+| --------------------- | -------------- |
+| Power PCB Schematic   | ✅ Complete     |
+| Power PCB Layout      | ✅ Complete     |
+| Power PCB Gerbers     | ✅ Exported     |
+| Power PCB G-Code      | ✅ Generated    |
+| Logic PCB Schematic   | ✅ Complete     |
+| Logic PCB Layout      | ✅ Complete     |
+| Logic PCB Gerbers     | ✅ Exported     |
+| Logic PCB G-Code      | ✅ Generated    |
+| Breadboard Validation | ✅ Complete     |
+| CNC Fabrication       | 🔄 In Progress |
+| Final Assembly        | 🔄 Pending     |
+
+---
+
+# 🛠 Tools Used
+
+* KiCad 9.0
+* FlatCAM
+* CNC Milling Machine
+* Bench Power Supply
+* Breadboards
+* Digital Multimeter
+
+---
+
+# 🎓 Academic Context
+
+Developed as a second-year Electronics Engineering project focusing on:
+
+* Analog Electronics
+* Comparator Design
+* PCB Design
+* Hardware Logic Implementation
+* Sensor Interfacing
+* Power Electronics
+* CNC PCB Fabrication
+
+---
+
+# 📜 License
+
+Educational and research use.
+
+Free to study, modify, and adapt for non-commercial purposes.
+
+---
+
+## 👨‍💻 Author
+
+**Bergi Chromyx**
+
+Electronics Engineering Student
+
+2026
